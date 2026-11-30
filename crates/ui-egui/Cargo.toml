@@ -1,0 +1,17 @@
+[package]
+name = "twincan-ui-egui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+twincan-engine = { path = "../engine" }
+rs_dbc = { workspace = true }
+egui = { workspace = true, features = ["default_fonts"] }
+eframe = { workspace = true, features = ["default_fonts", "glow", "wgpu", "wayland", "x11"] }
+egui_extras = { workspace = true, features = ["svg", "image"] }
+rfd = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,113 +1,21 @@
-use clap::Parser;
-use rs_dbc::Dbc;
-use rust_xlsxwriter::{Color, Format, FormatBorder, Workbook};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::error::Error;
-use std::fs::File;
-use std::io::Read;
-
-#[derive(Parser, Debug)]
-#[command(version, about, long_about = None)]
-struct Args {
-    /// Path to the first DBC file
-    dbc1: String,
-
-    /// Path to the second DBC file
-    dbc2: String,
-
-    /// Optional path to export the comparison as a XLSX file
-    #[arg(short, long)]
-    export_xlsx: Option<String>,
-}
 
 #[derive(Clone, Debug, Serialize)]
-struct ComparisonResult {
-    result_type: String,
-    message: String,
-    signal: String,
-    field: String,
-    dbc1: String,
-    dbc2: String,
+pub struct ComparisonResult {
+    pub result_type: String,
+    pub message: String,
+    pub signal: String,
+    pub field: String,
+    pub dbc1: String,
+    pub dbc2: String,
 }
 
-fn load_dbc(path: &str) -> Result<Dbc, Box<dyn Error>> {
-    let mut file = File::open(path)?;
-    let mut buffer = vec![];
-    file.read_to_end(&mut buffer)?;
-    Dbc::from_slice_lossy(&buffer)
-        .map_err(|e| format!("Failed to parse DBC file '{}': {:?}", path, e).into())
-}
-
-fn main() {
-    let args = Args::parse();
-
-    match (load_dbc(&args.dbc1), load_dbc(&args.dbc2)) {
-        (Ok(dbc1), Ok(dbc2)) => {
-            if let Some(xlsx_path) = args.export_xlsx {
-                match compare_dbc_files(&dbc1, &dbc2) {
-                    Ok(results) => match export_comparison_to_xlsx(&results, &xlsx_path) {
-                        Ok(_) => {
-                            println!(
-                                r#"{{"status": "success", "message": "XLSX exported successfully"}}"#
-                            );
-                        }
-                        Err(e) => {
-                            eprintln!(
-                                r#"{{"status": "error", "message": "Failed to export XLSX: {}"}}"#,
-                                e
-                            );
-                            std::process::exit(1);
-                        }
-                    },
-                    Err(e) => {
-                        eprintln!(
-                            r#"{{"status": "error", "message": "Failed to compare DBC files: {}"}}"#,
-                            e
-                        );
-                        std::process::exit(1);
-                    }
-                }
-            } else {
-                match compare_dbc_files(&dbc1, &dbc2) {
-                    Ok(results) => match serde_json::to_string(&results) {
-                        Ok(json) => println!("{}", json),
-                        Err(e) => {
-                            eprintln!(
-                                r#"{{"status": "error", "message": "Failed to serialize results to JSON: {}"}}"#,
-                                e
-                            );
-                            std::process::exit(1);
-                        }
-                    },
-                    Err(e) => {
-                        eprintln!(
-                            r#"{{"status": "error", "message": "Failed to compare DBC files: {}"}}"#,
-                            e
-                        );
-                        std::process::exit(1);
-                    }
-                }
-            }
-        }
-        (Err(e), _) => {
-            eprintln!(
-                r#"{{"status": "error", "message": "Failed to load DBC1: {}"}}"#,
-                e
-            );
-            std::process::exit(1);
-        }
-        (_, Err(e)) => {
-            eprintln!(
-                r#"{{"status": "error", "message": "Failed to load DBC2: {}"}}"#,
-                e
-            );
-            std::process::exit(1);
-        }
-    }
-}
-
-fn compare_dbc_files(dbc1: &Dbc, dbc2: &Dbc) -> Result<Vec<ComparisonResult>, Box<dyn Error>> {
+pub fn compare_dbc_files(
+    dbc1: &rs_dbc::Dbc,
+    dbc2: &rs_dbc::Dbc,
+) -> Result<Vec<ComparisonResult>, Box<dyn Error>> {
     let mut results = Vec::new();
 
     // Create maps for quick lookup by message name
@@ -170,7 +78,7 @@ fn compare_dbc_files(dbc1: &Dbc, dbc2: &Dbc) -> Result<Vec<ComparisonResult>, Bo
     Ok(results)
 }
 
-fn compare_message_properties_for_results(
+pub fn compare_message_properties_for_results(
     results: &mut Vec<ComparisonResult>,
     msg1: &rs_dbc::Message,
     msg2: &rs_dbc::Message,
@@ -252,7 +160,7 @@ fn compare_message_properties_for_results(
     }
 }
 
-fn compare_signals_for_results(
+pub fn compare_signals_for_results(
     results: &mut Vec<ComparisonResult>,
     msg1: &rs_dbc::Message,
     msg2: &rs_dbc::Message,
@@ -316,7 +224,7 @@ fn compare_signals_for_results(
     }
 }
 
-fn compare_signal_properties_for_results(
+pub fn compare_signal_properties_for_results(
     results: &mut Vec<ComparisonResult>,
     msg_name: &str,
     sig1: &rs_dbc::Signal,
@@ -547,151 +455,7 @@ fn compare_signal_properties_for_results(
     }
 }
 
-fn export_comparison_to_xlsx(
-    results: &[ComparisonResult],
-    path: &str,
-) -> Result<(), Box<dyn Error>> {
-    let mut workbook = Workbook::new();
-
-    // Group results by logical category based on result_type and field
-    let mut categorized_results: HashMap<String, Vec<&ComparisonResult>> = HashMap::new();
-
-    for res in results {
-        let category = match res.result_type.as_str() {
-            "Message" => match res.field.as_str() {
-                "Exists" => "Message Exists".to_string(),
-                "DLC" => "Message DLC".to_string(),
-                "Cycle Time" => "Message Cycle Time".to_string(),
-                "Transmitter" => "Message Transmitter".to_string(),
-                "Tx Method" => "Message Tx Method".to_string(),
-                "Message ID" => "Message ID".to_string(),
-                "ID Format" => "Message ID Format".to_string(),
-                _ => "Other Messages".to_string(),
-            },
-            "Signal" => match res.field.as_str() {
-                "Exists" => "Signal Exists".to_string(),
-                "Start Bit (Vector)" | "Start Bit (Raw)" => "Start Bit".to_string(),
-                "Length" => "Length".to_string(),
-                "Factor" | "Offset" => "Factor & Offset".to_string(),
-                "Min Value" | "Max Value" => "Min & Max".to_string(),
-                "Initial Value (Vector)" | "Initial Value (Raw)" => "Initial Value".to_string(),
-                "Byte Order" => "Byte Order".to_string(),
-                "Unit" => "Unit".to_string(),
-                "Receivers" => "Receivers".to_string(),
-                "Value Type" | "Multiplexer Type" => "Type & Multiplexer".to_string(),
-                f if f.starts_with("Value") && f.ends_with("Description") => {
-                    "Value Descriptions".to_string()
-                }
-                _ => "Other".to_string(),
-            },
-            _ => "Unknown".to_string(),
-        };
-
-        categorized_results
-            .entry(category)
-            .or_insert_with(Vec::new)
-            .push(res);
-    }
-
-    // Formats
-    let header_format = Format::new()
-        .set_bold()
-        .set_font_color(Color::White)
-        .set_background_color(Color::RGB(0x4F81BD))
-        .set_border(FormatBorder::Thin)
-        .set_border_color(Color::RGB(0x8EA9DB));
-
-    let cell_format = Format::new()
-        .set_border(FormatBorder::Thin)
-        .set_border_color(Color::RGB(0x8EA9DB));
-
-    let link_format = Format::new()
-        .set_font_color(Color::Blue)
-        .set_underline(rust_xlsxwriter::FormatUnderline::Single)
-        .set_border(FormatBorder::Thin)
-        .set_border_color(Color::RGB(0x8EA9DB));
-
-    // Create worksheets for each category
-    let mut categories: Vec<String> = categorized_results.keys().cloned().collect();
-    categories.sort();
-
-    // --- Main Index Sheet ---
-    {
-        let main_sheet = workbook.add_worksheet();
-        main_sheet.set_name("Main")?;
-
-        // Write headers
-        main_sheet.write_string_with_format(0, 0, "Category", &header_format)?;
-        main_sheet.write_string_with_format(0, 1, "Link", &header_format)?;
-        main_sheet.write_string_with_format(0, 2, "Differences", &header_format)?;
-
-        for (i, category) in categories.iter().enumerate() {
-            let row = (i + 1) as u32;
-            let safe_name: String = category.chars().take(31).collect();
-            let count = categorized_results.get(category).unwrap().len();
-
-            main_sheet.write_string_with_format(row, 0, category, &cell_format)?;
-
-            let formula = format!(
-                "=HYPERLINK(\"#'{}'!A1\", \"Go to '{}'\")",
-                safe_name.replace("'", "''"),
-                safe_name.replace("\"", "\"\"")
-            );
-            main_sheet.write_formula_with_format(row, 1, formula.as_str(), &link_format)?;
-
-            main_sheet.write_number_with_format(row, 2, count as f64, &cell_format)?;
-        }
-
-        main_sheet.autofilter(0, 0, categories.len() as u32, 2)?;
-        main_sheet.set_column_width(0, 30)?;
-        main_sheet.set_column_width(1, 35)?;
-        main_sheet.set_column_width(2, 15)?;
-    }
-
-    // --- Individual Category Sheets ---
-    for category in categories {
-        let sheet = workbook.add_worksheet();
-        // Sheet names have a max length of 31 chars in Excel
-        let safe_name: String = category.chars().take(31).collect();
-        sheet.set_name(&safe_name)?;
-
-        // Write headers
-        sheet.write_string_with_format(0, 0, "Type", &header_format)?;
-        sheet.write_string_with_format(0, 1, "Message", &header_format)?;
-        sheet.write_string_with_format(0, 2, "Signal", &header_format)?;
-        sheet.write_string_with_format(0, 3, "Field", &header_format)?;
-        sheet.write_string_with_format(0, 4, "DBC1", &header_format)?;
-        sheet.write_string_with_format(0, 5, "DBC2", &header_format)?;
-
-        // Write rows
-        let rows = categorized_results.get(&category).unwrap();
-        for (row_idx, row_data) in rows.iter().enumerate() {
-            let row = (row_idx + 1) as u32;
-            sheet.write_string_with_format(row, 0, &row_data.result_type, &cell_format)?;
-            sheet.write_string_with_format(row, 1, &row_data.message, &cell_format)?;
-            sheet.write_string_with_format(row, 2, &row_data.signal, &cell_format)?;
-            sheet.write_string_with_format(row, 3, &row_data.field, &cell_format)?;
-            sheet.write_string_with_format(row, 4, &row_data.dbc1, &cell_format)?;
-            sheet.write_string_with_format(row, 5, &row_data.dbc2, &cell_format)?;
-        }
-
-        // Apply autofilter to the table range
-        sheet.autofilter(0, 0, rows.len() as u32, 5)?;
-
-        // Autofit columns (approximate by setting max width)
-        sheet.set_column_width(0, 10)?;
-        sheet.set_column_width(1, 20)?;
-        sheet.set_column_width(2, 20)?;
-        sheet.set_column_width(3, 25)?;
-        sheet.set_column_width(4, 20)?;
-        sheet.set_column_width(5, 20)?;
-    }
-
-    workbook.save(path)?;
-    Ok(())
-}
-
-fn format_receivers(receivers: &Vec<String>) -> String {
+pub fn format_receivers(receivers: &[String]) -> String {
     if receivers.is_empty() {
         return "No Receivers".to_string();
     }

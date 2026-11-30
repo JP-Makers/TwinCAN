@@ -1,0 +1,58 @@
+VERSION ""
+
+NS_ :
+	NS_DESC_
+	CM_
+	BA_DEF_
+	BA_
+	VAL_
+	CAT_DEF_
+	CAT_
+	FILTER
+	BA_DEF_DEF_
+	EV_DATA_
+	ENVVAR_DATA_
+	SGTYPE_
+	SGTYPE_VAL_
+	BA_DEF_SGTYPE_
+	BA_SGTYPE_
+	SIG_TYPE_REF_
+	VAL_TABLE_
+	SIG_GROUP_
+	SIG_VALTYPE_
+	SIGTYPE_VALTYPE_
+	BO_TX_BU_
+	BA_DEF_REL_
+	BA_REL_
+	BA_DEF_DEF_REL_
+	BU_SG_REL_
+	BU_EV_REL_
+	BU_BO_REL_
+	SG_MUL_VAL_
+
+BS_:
+
+BU_: BMS_Master BMS_Module1 Charger_ECU Inverter_ECU VMCU
+
+BO_ 1280 BMS_Pack_Overview: 8 BMS_Master
+ SG_ Pack_Voltage : 0|16@1+ (0.1,0) [0|1200] "V" Inverter_ECU,VMCU
+ SG_ Pack_Current : 23|16@0- (0.1,0) [-600|600] "A" Inverter_ECU,VMCU
+ SG_ State_Of_Charge : 32|8@1+ (0.5,0) [0|100] "%" VMCU
+ SG_ State_Of_Health : 40|8@1+ (0.5,0) [0|100] "%" VMCU
+ SG_ Contactor_State : 48|3@1+ (1,0) [0|7] "" VMCU
+ SG_ Max_Discharge_Current_Limit : 56|8@1+ (2,0) [0|500] "A" Inverter_ECU
+
+BO_ 1296 BMS_Thermal_Status: 8 BMS_Master
+ SG_ Max_Cell_Temp : 0|8@1+ (1,-40) [-40|120] "degC" VMCU
+ SG_ Min_Cell_Temp : 8|8@1+ (1,-40) [-40|120] "degC" VMCU
+ SG_ Avg_Cell_Temp : 16|8@1+ (1,-40) [-40|120] "degC" VMCU
+ SG_ Cooling_Request : 24|8@1+ (0.5,0) [0|100] "%" VMCU
+
+BO_ 1328 BMS_Fast_Charge_Limits: 8 BMS_Master
+ SG_ Max_Charge_Voltage : 0|16@1+ (0.1,0) [0|1000] "V" Charger_ECU
+ SG_ Max_Charge_Current : 16|16@1+ (0.1,0) [0|600] "A" Charger_ECU
+ SG_ Cable_Temp_Positive : 32|8@1+ (1,-40) [-40|120] "degC" Charger_ECU
+ SG_ Charge_Progress_Status : 40|4@1+ (1,0) [0|15] "" Charger_ECU
+
+VAL_ 1280 Contactor_State 0 "Open" 1 "Precharge" 2 "Closed" 3 "Welded_Fault" ;
+VAL_ 1328 Charge_Progress_Status 0 "Idle" 1 "Handshake" 2 "Charging" 3 "Constant_Voltage" 4 "Complete" 5 "Fault" ;

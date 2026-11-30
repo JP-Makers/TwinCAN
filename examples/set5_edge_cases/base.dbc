@@ -1,0 +1,52 @@
+VERSION ""
+
+NS_ :
+	NS_DESC_
+	CM_
+	BA_DEF_
+	BA_
+	VAL_
+	CAT_DEF_
+	CAT_
+	FILTER
+	BA_DEF_DEF_
+	EV_DATA_
+	ENVVAR_DATA_
+	SGTYPE_
+	SGTYPE_VAL_
+	BA_DEF_SGTYPE_
+	BA_SGTYPE_
+	SIG_TYPE_REF_
+	VAL_TABLE_
+	SIG_GROUP_
+	SIG_VALTYPE_
+	SIGTYPE_VALTYPE_
+	BO_TX_BU_
+	BA_DEF_REL_
+	BA_REL_
+	BA_DEF_DEF_REL_
+	BU_SG_REL_
+	BU_EV_REL_
+	BU_BO_REL_
+	SG_MUL_VAL_
+
+BS_:
+
+BU_: Gateway_ECU Sensor_Hub Telemetry_ECU
+
+BO_ 500 Multiplexed_Telemetry: 8 Telemetry_ECU
+ SG_ Mux_Selector M : 0|8@1+ (1,0) [0|255] "" Gateway_ECU
+ SG_ Sub_Voltage_Ch1 m0 : 8|16@1+ (0.01,0) [0|500] "V" Gateway_ECU
+ SG_ Sub_Current_Ch1 m0 : 24|16@1+ (0.1,0) [0|100] "A" Gateway_ECU
+ SG_ Sub_Pressure_Ch2 m1 : 8|16@1+ (0.05,0) [0|300] "kPa" Gateway_ECU
+ SG_ Sub_Temperature_Ch2 m1 : 24|16@1- (0.1,-50) [-50|150] "C" Gateway_ECU
+
+BO_ 512 High_Precision_Scientific: 8 Sensor_Hub
+ SG_ Micro_Offset_Signal : 0|32@1- (0.0000123456,-123.456) [-1000|1000] "uV" Gateway_ECU
+ SG_ Pico_Scale_Flow : 32|32@1+ (0.0000001,0) [0|429.4967] "ml/s" Gateway_ECU
+
+BO_ 600 Obsolete_Protocol_Msg: 8 Gateway_ECU
+ SG_ Legacy_Sync_Word : 0|16@1+ (1,0) [0|65535] "" Sensor_Hub
+ SG_ Legacy_Checksum : 16|16@1+ (1,0) [0|65535] "" Sensor_Hub
+
+VAL_ 500 Mux_Selector 0 "Channel_1_Electrical" 1 "Channel_2_Environmental" ;

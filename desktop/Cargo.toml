@@ -1,0 +1,23 @@
+[package]
+name = "twincan"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+twincan-ui-egui = { path = "../crates/ui-egui" }
+eframe = { workspace = true, features = [
+    "default_fonts",
+    "wgpu",
+    "glow",
+    "wayland",
+    "x11",
+] }
+egui = { workspace = true, features = ["default_fonts"] }
+
+[build-dependencies]
+winresource = { workspace = true }
+
+[lints]
+workspace = true

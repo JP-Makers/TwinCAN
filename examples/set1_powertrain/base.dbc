@@ -1,0 +1,57 @@
+VERSION ""
+
+NS_ :
+	NS_DESC_
+	CM_
+	BA_DEF_
+	BA_
+	VAL_
+	CAT_DEF_
+	CAT_
+	FILTER
+	BA_DEF_DEF_
+	EV_DATA_
+	ENVVAR_DATA_
+	SGTYPE_
+	SGTYPE_VAL_
+	BA_DEF_SGTYPE_
+	BA_SGTYPE_
+	SIG_TYPE_REF_
+	VAL_TABLE_
+	SIG_GROUP_
+	SIG_VALTYPE_
+	SIGTYPE_VALTYPE_
+	BO_TX_BU_
+	BA_DEF_REL_
+	BA_REL_
+	BA_DEF_DEF_REL_
+	BU_SG_REL_
+	BU_EV_REL_
+	BU_BO_REL_
+	SG_MUL_VAL_
+
+BS_:
+
+BU_: Engine_ECU Transmission_ECU Brake_ECU Cluster_ECU
+
+BO_ 256 Engine_Status: 8 Engine_ECU
+ SG_ Engine_Speed : 0|16@1+ (0.25,0) [0|8000] "rpm" Cluster_ECU
+ SG_ Engine_Torque : 16|8@1- (1,-100) [-100|155] "Nm" Transmission_ECU
+ SG_ Engine_Temp : 24|8@1+ (1,-40) [-40|215] "degC" Cluster_ECU
+ SG_ Throttle_Position : 32|8@1+ (0.4,0) [0|100] "%" Cluster_ECU
+ SG_ Engine_Run_State : 40|2@1+ (1,0) [0|3] "" Cluster_ECU
+
+BO_ 272 Transmission_Status: 6 Transmission_ECU
+ SG_ Current_Gear : 0|4@1+ (1,0) [0|15] "" Cluster_ECU
+ SG_ Selected_Gear : 4|4@1+ (1,0) [0|15] "" Cluster_ECU
+ SG_ Trans_Oil_Temp : 8|8@1+ (1,-40) [-40|215] "degC" Cluster_ECU
+ SG_ Clutch_State : 16|2@1+ (1,0) [0|3] "" Engine_ECU
+
+BO_ 288 Brake_System_Status: 4 Brake_ECU
+ SG_ Brake_Pedal_Pos : 0|8@1+ (0.5,0) [0|100] "%" Engine_ECU
+ SG_ Brake_Pressure : 8|16@1+ (0.1,0) [0|250] "bar" Engine_ECU
+ SG_ ABS_Active : 24|1@1+ (1,0) [0|1] "" Cluster_ECU
+
+VAL_ 256 Engine_Run_State 0 "Stop" 1 "Cranking" 2 "Running" 3 "Error" ;
+VAL_ 272 Current_Gear 0 "Neutral" 1 "Gear_1" 2 "Gear_2" 3 "Gear_3" 4 "Gear_4" 5 "Gear_5" 6 "Reverse" 7 "Park" ;
+VAL_ 272 Clutch_State 0 "Disengaged" 1 "Engaged" 2 "Slipping" 3 "Fault" ;

@@ -1,1 +1,7 @@
 /target
+/dist
+/output
+*.xlsx
+.DS_Store
+*~
+*.swp

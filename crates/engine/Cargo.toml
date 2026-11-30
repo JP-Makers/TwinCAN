@@ -1,0 +1,14 @@
+[package]
+name = "twincan-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rs_dbc = { workspace = true }
+serde = { workspace = true }
+rust_xlsxwriter = { workspace = true }
+
+[lints]
+workspace = true
